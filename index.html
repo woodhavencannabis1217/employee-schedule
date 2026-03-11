@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Employee Schedule & Payroll — Woodhaven Cannabis</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',Tahoma,sans-serif;background:#f0f2f5;color:#333;padding:20px}
+  h1{text-align:center;margin-bottom:4px;color:#1a1a2e;font-size:22px}
+  .subtitle{text-align:center;color:#666;margin-bottom:18px;font-size:13px}
+  .container{max-width:1300px;margin:0 auto}
+
+  .section{background:#fff;border-radius:10px;padding:18px 20px;margin-bottom:18px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+  .section h2{font-size:15px;margin-bottom:10px;color:#1a1a2e;display:flex;align-items:center;gap:8px}
+  .section h2 .badge{font-size:10px;background:#e8eaf6;color:#283593;padding:2px 8px;border-radius:10px;font-weight:600}
+
+  /* Roster */
+  .roster-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .roster-tag{background:#e8eaf6;color:#283593;padding:5px 10px;border-radius:18px;font-size:12px;display:flex;align-items:center;gap:5px}
+  .roster-tag .x{background:none;border:none;color:#c62828;cursor:pointer;font-weight:bold;font-size:14px;line-height:1;padding:0 2px}
+  .roster-tag .x:hover{color:#f44336}
+  .add-row{display:flex;gap:6px;margin-top:8px}
+  .add-row input{padding:5px 10px;border:1px solid #ccc;border-radius:5px;font-size:12px;width:160px}
+  .add-row button,.btn{padding:5px 12px;background:#283593;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:12px}
+  .add-row button:hover,.btn:hover{background:#1a237e}
+  .btn-sm{padding:3px 8px;font-size:11px;border-radius:4px}
+  .btn-outline{background:#fff;color:#283593;border:1px solid #283593}
+  .btn-outline:hover{background:#e8eaf6}
+  .btn-danger{background:#c62828}.btn-danger:hover{background:#b71c1c}
+  .btn-green{background:#2e7d32}.btn-green:hover{background:#1b5e20}
+
+  /* Settings Table */
+  .settings-table{width:100%;border-collapse:collapse;font-size:12px}
+  .settings-table th{background:#283593;color:#fff;padding:7px 6px;text-align:left;font-weight:600;font-size:11px;white-space:nowrap}
+  .settings-table td{padding:5px 4px;border-bottom:1px solid #e0e0e0;vertical-align:middle}
+  .settings-table tr:hover{background:#f9f9fc}
+  .settings-table input,.settings-table select{padding:4px 6px;border:1px solid #ccc;border-radius:4px;font-size:12px;width:100%}
+  .settings-table input[type=number]{text-align:right;width:72px}
+  .settings-table select{width:auto;min-width:100px}
+  .emp-name-cell{font-weight:600;color:#283593;white-space:nowrap}
+
+  /* Schedule */
+  .sched-wrap{overflow-x:auto}
+  table.sched{width:100%;border-collapse:collapse;min-width:900px}
+  table.sched thead th{background:#283593;color:#fff;padding:8px 6px;font-size:12px;text-align:center;position:sticky;top:0}
+  table.sched thead th:first-child{text-align:left;min-width:200px}
+  table.sched tbody td{padding:5px 3px;text-align:center;border-bottom:1px solid #e0e0e0;vertical-align:top}
+  table.sched tbody td:first-child{text-align:left;font-weight:600;font-size:11px;background:#f5f5f5;padding-left:8px;white-space:nowrap}
+  .shift-hours{font-size:10px;color:#888;font-weight:normal}
+  table.sched tbody tr:hover{background:#f9f9fc}
+  table.sched tbody tr.fullday-row{background:#fff8e1}
+  table.sched tbody tr.fullday-row:hover{background:#fff3c4}
+  table.sched tbody tr.fullday-row td:first-child{background:#fff3c4}
+  table.sched select{width:100%;padding:4px 3px;border:1px solid #ccc;border-radius:4px;font-size:11px;background:#fff;cursor:pointer}
+  table.sched select:focus{border-color:#283593;outline:none;box-shadow:0 0 0 2px rgba(40,53,147,.15)}
+  .multi-select{display:flex;flex-direction:column;gap:2px}
+
+  /* Shift time config in label cell */
+  .shift-time-config{display:flex;align-items:center;gap:3px;margin-top:3px;font-weight:normal}
+  .shift-time-config .time-sel{padding:2px 3px;border:1px solid #ccc;border-radius:3px;font-size:10px;width:auto;min-width:52px;cursor:pointer}
+  .shift-time-config .time-sel:focus{border-color:#283593;outline:none}
+  .shift-time-config .sep{font-size:10px;color:#666}
+  .hrs-badge{font-size:9px;background:#e8eaf6;color:#283593;padding:1px 5px;border-radius:8px;font-weight:600;margin-left:3px;white-space:nowrap}
+
+  /* Summary Cards */
+  .summary-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+  .summary-card{background:#f5f7ff;border:1px solid #dde1f5;border-radius:8px;padding:14px;position:relative}
+  .summary-card .emp-name{font-weight:700;font-size:14px;color:#283593;margin-bottom:6px}
+  .summary-card .headline{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+  .headline-item{font-size:12px;color:#555}
+  .headline-item span{font-weight:700;color:#333}
+  .tax-toggle{font-size:11px;color:#283593;cursor:pointer;text-decoration:underline;display:inline-block;margin-top:4px}
+  .tax-detail{display:none;margin-top:8px;font-size:11px;border-top:1px solid #c5cae9;padding-top:8px}
+  .tax-detail.open{display:block}
+  .tax-detail table{width:100%;border-collapse:collapse}
+  .tax-detail th{text-align:left;padding:2px 4px;font-weight:600;color:#283593;background:#e8eaf6;font-size:10px}
+  .tax-detail td{padding:2px 4px;border-bottom:1px solid #eee}
+  .tax-detail td:last-child{text-align:right;font-weight:600}
+  .tax-detail .subtotal td{border-top:2px solid #283593;font-weight:700;background:#f0f1ff}
+  .net-row{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding-top:8px;border-top:2px solid #c5cae9}
+  .net-pay{font-size:16px;font-weight:700;color:#1b5e20}
+  .employer-cost{font-size:12px;color:#b71c1c;font-weight:600}
+
+  /* Totals */
+  .payroll-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:10px}
+  .total-box{background:linear-gradient(135deg,#283593,#1a237e);color:#fff;border-radius:8px;padding:14px;text-align:center}
+  .total-box .label{font-size:11px;opacity:.8;margin-bottom:4px}
+  .total-box .value{font-size:20px;font-weight:700}
+
+  .note{font-size:11px;color:#999;margin-top:12px;text-align:center}
+  .estimate-note{font-size:11px;color:#e65100;background:#fff3e0;padding:8px 12px;border-radius:6px;margin-bottom:12px;border-left:3px solid #e65100}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Weekly Employee Schedule & Payroll</h1>
+  <p class="subtitle">Woodhaven Cannabis — Trader LI Capital LLC</p>
+
+  <!-- Employee Roster -->
+  <div class="section">
+    <h2>Employee Roster</h2>
+    <div class="roster-row" id="rosterTags"></div>
+    <div class="add-row">
+      <input type="text" id="newEmpName" placeholder="New employee name" onkeydown="if(event.key==='Enter')addEmployee()">
+      <button onclick="addEmployee()">+ Add</button>
+    </div>
+  </div>
+
+  <!-- Employee Settings -->
+  <div class="section">
+    <h2>Employee Settings <span class="badge">Pay Rate + Tax Profile</span></h2>
+    <div style="overflow-x:auto">
+      <table class="settings-table" id="settingsTable">
+        <thead><tr>
+          <th>Employee</th>
+          <th>Hourly Rate</th>
+          <th>Federal Filing Status</th>
+          <th>Addl Fed WH ($/wk)</th>
+          <th>Addl State WH ($/wk)</th>
+        </tr></thead>
+        <tbody id="settingsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Schedule -->
+  <div class="section">
+    <h2>Weekly Schedule</h2>
+    <div class="sched-wrap">
+      <table class="sched">
+        <thead><tr>
+          <th>Shift</th><th>Monday</th><th>Tuesday</th><th>Wednesday</th><th>Thursday</th><th>Friday</th><th>Saturday</th><th>Sunday</th>
+        </tr></thead>
+        <tbody id="scheduleBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div class="section">
+    <h2>Weekly Pay Summary <span class="badge">With Tax Estimates</span></h2>
+    <div class="estimate-note">
+      ⚠️ Tax withholding amounts are <b>estimates</b> based on 2025 IRS/NYS brackets and weekly pay frequency. Actual payroll taxes through iSolved may differ slightly. Flat-rate taxes (SS, Medicare, SDI, PFL) are exact.
+    </div>
+    <div class="summary-grid" id="summaryGrid"></div>
+    <div class="payroll-totals" id="payrollTotals"></div>
+  </div>
+
+  <p class="note">All changes auto-save in your browser. To reset, clear localStorage for this page.</p>
+</div>
+
+<script>
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+
+const SHIFTS=[
+  {id:'shift1',label:'Shift 1',slots:1},
+  {id:'shift2',label:'Shift 2',slots:1,extraSlotDays:['Friday','Saturday']},
+  {id:'fullday',label:'Full Day',slots:1}
+];
+
+// Time options: 9am through 11pm
+function timeLabel(h){
+  if(h===0)return '12am';
+  if(h===12)return '12pm';
+  return h>12?(h-12)+'pm':h+'am';
+}
+
+// ============ DATA ============
+let employees=['Adam','Edmond','Johnny','Miguel H','Miguel R'];
+let payRates={};
+let taxProfiles={};
+let schedule={};
+let shiftTimes={};
+
+const DEFAULT_SHIFT_TIMES={
+  shift1:{start:11,end:16},
+  shift2:{start:16,end:22},
+  fullday:{start:9,end:22}
+};
+const DEFAULT_PROFILES={
+  'Adam':{filing:'single',addlFed:0,addlState:0},
+  'Edmond':{filing:'single',addlFed:0,addlState:0},
+  'Johnny':{filing:'single',addlFed:0,addlState:0},
+  'Miguel H':{filing:'hoh',addlFed:20,addlState:5},
+  'Miguel R':{filing:'single',addlFed:0,addlState:0}
+};
+const DEFAULT_RATES={'Adam':35,'Edmond':18,'Johnny':18,'Miguel H':18,'Miguel R':18};
+
+function saveData(){
+  localStorage.setItem('empScheduleV2',JSON.stringify({employees,payRates,taxProfiles,schedule,shiftTimes}));
+}
+
+function loadData(){
+  try{
+    const d=JSON.parse(localStorage.getItem('empScheduleV2'));
+    if(d){
+      if(d.employees)employees=d.employees;
+      if(d.payRates)payRates=d.payRates;
+      if(d.taxProfiles)taxProfiles=d.taxProfiles;
+      if(d.schedule)schedule=d.schedule;
+
+      // Load shiftTimes or use defaults
+      if(d.shiftTimes){
+        shiftTimes={};
+        ['shift1','shift2','fullday'].forEach(sid=>{
+          const loaded=d.shiftTimes[sid]||{...DEFAULT_SHIFT_TIMES[sid]};
+          shiftTimes[sid]={start:loaded.start,end:loaded.end};
+        });
+      }
+
+      // --- Migrate from old format ---
+      // Convert old shift IDs: morning -> shift1, evening -> shift2
+      const migrated={};let needsMigrate=false;
+      Object.keys(schedule).forEach(key=>{
+        if(key.startsWith('morning-')){
+          migrated[key.replace('morning-','shift1-')]=schedule[key];
+          delete schedule[key];needsMigrate=true;
+        }else if(key.startsWith('evening-')){
+          migrated[key.replace('evening-','shift2-')]=schedule[key];
+          delete schedule[key];needsMigrate=true;
+        }
+      });
+      Object.assign(schedule,migrated);
+
+      // Convert old adamSchedule to fullday entries
+      if(d.adamSchedule){
+        DAYS.forEach(day=>{
+          if(d.adamSchedule[day]){
+            schedule['fullday-'+day+'-0']='Adam';
+          }
+        });
+        needsMigrate=true;
+      }
+
+      if(needsMigrate)saveData();
+    }
+  }catch(e){}
+
+  // Apply defaults
+  employees.forEach(e=>{
+    if(!payRates[e])payRates[e]=DEFAULT_RATES[e]||18;
+    if(!taxProfiles[e])taxProfiles[e]=DEFAULT_PROFILES[e]||{filing:'single',addlFed:0,addlState:0};
+  });
+  if(!shiftTimes||!shiftTimes.shift1){
+    shiftTimes={
+      shift1:{...DEFAULT_SHIFT_TIMES.shift1},
+      shift2:{...DEFAULT_SHIFT_TIMES.shift2},
+      fullday:{...DEFAULT_SHIFT_TIMES.fullday}
+    };
+  }
+}
+
+// ============ TAX ENGINE ============
+const r2=(n)=>Math.round(n*100)/100;
+
+function calcSocSecEE(g){return r2(g*0.062)}
+function calcMedEE(g){return r2(g*0.0145)}
+function calcNYSDI(g){return r2(Math.min(g*0.005,0.60))}
+function calcNYPFL(g){return r2(g*0.00432)}
+function calcSocSecER(g){return r2(g*0.062)}
+function calcMedER(g){return r2(g*0.0145)}
+function calcFUTA(g){return r2(g*0.006)}
+function calcNYSUI(g){return r2(g*0.04025)}
+function calcNYReemploy(g){return r2(g*0.00075)}
+
+function bracketTax(taxableIncome,brackets){
+  if(taxableIncome<=0)return 0;
+  let tax=0;
+  for(const b of brackets){
+    if(taxableIncome<=0)break;
+    const span=b[1]===Infinity?taxableIncome:Math.min(taxableIncome,b[1]-b[0]);
+    if(span>0){tax+=span*b[2];taxableIncome-=span;}
+  }
+  return tax;
+}
+
+const FED_STD_DED={single:15000,married:30000,hoh:22500};
+const FED_BRACKETS={
+  single:[[0,11925,.10],[11925,48475,.12],[48475,103350,.22],[103350,197300,.24],[197300,250525,.32],[250525,626350,.35],[626350,Infinity,.37]],
+  married:[[0,23850,.10],[23850,96950,.12],[96950,206700,.22],[206700,394600,.24],[394600,501050,.32],[501050,751600,.35],[751600,Infinity,.37]],
+  hoh:[[0,17000,.10],[17000,64850,.12],[64850,103350,.22],[103350,197300,.24],[197300,250500,.32],[250500,626350,.35],[626350,Infinity,.37]]
+};
+function calcFedWH(weeklyGross,filing,addl){
+  const annual=weeklyGross*52;
+  const stdDed=FED_STD_DED[filing]||FED_STD_DED.single;
+  const taxable=Math.max(annual-stdDed,0);
+  const brackets=FED_BRACKETS[filing]||FED_BRACKETS.single;
+  const annualTax=bracketTax(taxable,brackets);
+  return r2(Math.max(annualTax/52,0)+(addl||0));
+}
+
+const NY_STD_DED={single:8000,married:16050,hoh:11200};
+const NY_BRACKETS={
+  single:[[0,8500,.04],[8500,11700,.045],[11700,13900,.0525],[13900,80650,.055],[80650,215400,.06],[215400,1077550,.0685],[1077550,5000000,.0965],[5000000,25000000,.103],[25000000,Infinity,.109]],
+  married:[[0,17150,.04],[17150,23600,.045],[23600,27900,.0525],[27900,161550,.055],[161550,323200,.06],[323200,2155350,.0685],[2155350,5000000,.0965],[5000000,25000000,.103],[25000000,Infinity,.109]],
+  hoh:[[0,12800,.04],[12800,17650,.045],[17650,20900,.0525],[20900,107650,.055],[107650,269300,.06],[269300,1616450,.0685],[1616450,5000000,.0965],[5000000,25000000,.103],[25000000,Infinity,.109]]
+};
+function calcNYWH(weeklyGross,filing,addl){
+  const annual=weeklyGross*52;
+  const stdDed=NY_STD_DED[filing]||NY_STD_DED.single;
+  const taxable=Math.max(annual-stdDed,0);
+  const brackets=NY_BRACKETS[filing]||NY_BRACKETS.single;
+  const annualTax=bracketTax(taxable,brackets);
+  return r2(Math.max(annualTax/52,0)+(addl||0));
+}
+
+const NYC_BRACKETS={
+  single:[[0,12000,.03078],[12000,25000,.03762],[25000,50000,.03819],[50000,Infinity,.03876]],
+  married:[[0,21600,.03078],[21600,45000,.03762],[45000,90000,.03819],[90000,Infinity,.03876]],
+  hoh:[[0,14400,.03078],[14400,30000,.03762],[30000,60000,.03819],[60000,Infinity,.03876]]
+};
+function calcNYC(weeklyGross,filing){
+  const annual=weeklyGross*52;
+  const stdDed=NY_STD_DED[filing]||NY_STD_DED.single;
+  const taxable=Math.max(annual-stdDed,0);
+  const brackets=NYC_BRACKETS[filing]||NYC_BRACKETS.single;
+  const annualTax=bracketTax(taxable,brackets);
+  return r2(Math.max(annualTax/52,0));
+}
+
+function calcAllTaxes(weeklyGross,filing,addlFed,addlState){
+  const g=weeklyGross;
+  if(g<=0)return{ee:{socSec:0,med:0,fedWH:0,nyWH:0,nySdi:0,nyPfl:0,nyc:0,total:0},er:{socSec:0,med:0,futa:0,nySui:0,nyRe:0,total:0},netPay:0,totalCost:0};
+  const ee={
+    socSec:calcSocSecEE(g),med:calcMedEE(g),
+    fedWH:calcFedWH(g,filing,addlFed),nyWH:calcNYWH(g,filing,addlState),
+    nySdi:calcNYSDI(g),nyPfl:calcNYPFL(g),nyc:calcNYC(g,filing)
+  };
+  ee.total=r2(ee.socSec+ee.med+ee.fedWH+ee.nyWH+ee.nySdi+ee.nyPfl+ee.nyc);
+  const er={
+    socSec:calcSocSecER(g),med:calcMedER(g),
+    futa:calcFUTA(g),nySui:calcNYSUI(g),nyRe:calcNYReemploy(g)
+  };
+  er.total=r2(er.socSec+er.med+er.futa+er.nySui+er.nyRe);
+  return{ee,er,netPay:r2(g-ee.total),totalCost:r2(g+er.total)};
+}
+
+// ============ HOURS CALCULATION ============
+function getShiftHours(shiftId,day){
+  const st=shiftTimes[shiftId];
+  if(!st)return 0;
+  return Math.max(st.end-st.start,0);
+}
+
+function getEmployeeHours(){
+  const hoursMap={};
+  employees.forEach(e=>hoursMap[e]=0);
+  SHIFTS.forEach(shift=>{
+    DAYS.forEach(day=>{
+      const slots=(shift.extraSlotDays&&shift.extraSlotDays.includes(day))?(shift.slots||1)+1:(shift.slots||1);
+      const hrs=getShiftHours(shift.id,day);
+      for(let s=0;s<slots;s++){
+        const emp=schedule[`${shift.id}-${day}-${s}`];
+        if(emp&&hoursMap.hasOwnProperty(emp))hoursMap[emp]+=hrs;
+      }
+    });
+  });
+  return hoursMap;
+}
+
+function getEmployeeDays(){
+  const daysMap={};
+  employees.forEach(e=>{
+    const s=new Set();
+    SHIFTS.forEach(shift=>{
+      DAYS.forEach(day=>{
+        const slots=(shift.extraSlotDays&&shift.extraSlotDays.includes(day))?(shift.slots||1)+1:(shift.slots||1);
+        for(let i=0;i<slots;i++){
+          if(schedule[`${shift.id}-${day}-${i}`]===e)s.add(day);
+        }
+      });
+    });
+    daysMap[e]=s.size;
+  });
+  return daysMap;
+}
+
+// ============ SHIFT TIME HELPERS ============
+function updateShiftTime(shiftId,field,value){
+  shiftTimes[shiftId][field]=parseInt(value);
+  saveData();renderSchedule();renderSummary();
+}
+
+function buildTimeOptions(selectedVal,minH,maxH){
+  let html='';
+  for(let h=minH;h<=maxH;h++){
+    html+=`<option value="${h}"${selectedVal===h?' selected':''}>${timeLabel(h)}</option>`;
+  }
+  return html;
+}
+
+// ============ RENDERING ============
+function esc(s){return s.replace(/'/g,"\\'")}
+
+function renderRoster(){
+  document.getElementById('rosterTags').innerHTML=employees.map(e=>
+    `<span class="roster-tag">${e}<button class="x" onclick="removeEmployee('${esc(e)}')" title="Remove">&times;</button></span>`
+  ).join('');
+}
+
+function addEmployee(){
+  const inp=document.getElementById('newEmpName');
+  const n=inp.value.trim();
+  if(!n||employees.includes(n)){inp.value='';return;}
+  employees.push(n);payRates[n]=18;
+  taxProfiles[n]={filing:'single',addlFed:0,addlState:0};
+  inp.value='';saveData();renderAll();
+}
+function removeEmployee(name){
+  if(!confirm(`Remove ${name}?`))return;
+  employees=employees.filter(e=>e!==name);delete payRates[name];delete taxProfiles[name];
+  Object.keys(schedule).forEach(k=>{if(schedule[k]===name)delete schedule[k]});
+  saveData();renderAll();
+}
+
+function renderSettings(){
+  const tbody=document.getElementById('settingsBody');
+  tbody.innerHTML=employees.map(e=>{
+    const tp=taxProfiles[e]||{filing:'single',addlFed:0,addlState:0};
+    const rate=payRates[e]||18;
+    return `<tr>
+      <td class="emp-name-cell">${e}</td>
+      <td>$<input type="number" min="0" step="0.5" value="${rate}" onchange="payRates['${esc(e)}']=parseFloat(this.value)||0;saveData();renderSummary()"></td>
+      <td><select onchange="taxProfiles['${esc(e)}'].filing=this.value;saveData();renderSummary()">
+        <option value="single" ${tp.filing==='single'?'selected':''}>Single / Married Filing Separately</option>
+        <option value="married" ${tp.filing==='married'?'selected':''}>Married Filing Jointly</option>
+        <option value="hoh" ${tp.filing==='hoh'?'selected':''}>Head of Household</option>
+      </select></td>
+      <td>$<input type="number" min="0" step="1" value="${tp.addlFed||0}" onchange="taxProfiles['${esc(e)}'].addlFed=parseFloat(this.value)||0;saveData();renderSummary()"></td>
+      <td>$<input type="number" min="0" step="1" value="${tp.addlState||0}" onchange="taxProfiles['${esc(e)}'].addlState=parseFloat(this.value)||0;saveData();renderSummary()"></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderSchedule(){
+  const tbody=document.getElementById('scheduleBody');
+  let html='';
+
+  SHIFTS.forEach(shift=>{
+    const st=shiftTimes[shift.id];
+    const hrs=st.end-st.start;
+    const isFullday=shift.id==='fullday';
+
+    // First cell: shift label + time selectors
+    html+=`<tr${isFullday?' class="fullday-row"':''}><td>`;
+    html+=`<div style="font-weight:700;margin-bottom:2px;color:${isFullday?'#e65100':'#283593'}">${shift.label}</div>`;
+
+    // Main time row: start – end (Xh)
+    html+=`<div class="shift-time-config">`;
+    html+=`<select class="time-sel" onchange="updateShiftTime('${shift.id}','start',this.value)">${buildTimeOptions(st.start,9,23)}</select>`;
+    html+=`<span class="sep">–</span>`;
+    html+=`<select class="time-sel" onchange="updateShiftTime('${shift.id}','end',this.value)">${buildTimeOptions(st.end,9,23)}</select>`;
+    html+=`<span class="hrs-badge">${hrs}h</span>`;
+    html+=`</div>`;
+    html+=`</td>`;
+
+    // Day columns with employee dropdowns
+    DAYS.forEach(day=>{
+      const isFriSat=(day==='Friday'||day==='Saturday');
+      const slots=(shift.extraSlotDays&&shift.extraSlotDays.includes(day))?(shift.slots||1)+1:(shift.slots||1);
+
+      html+='<td><div class="multi-select">';
+      for(let s=0;s<slots;s++){
+        const key=`${shift.id}-${day}-${s}`;
+        const sel=schedule[key]||'';
+        html+=`<select data-key="${key}" onchange="schedule['${key}']=this.value;saveData();renderSummary()">`;
+        html+=`<option value="">--</option>`;
+        employees.forEach(e=>{
+          html+=`<option value="${e}"${sel===e?' selected':''}>${e}</option>`;
+        });
+        html+=`</select>`;
+      }
+      html+='</div></td>';
+    });
+
+    html+='</tr>';
+  });
+
+  tbody.innerHTML=html;
+}
+
+function renderSummary(){
+  const hoursMap=getEmployeeHours();
+  const daysMap=getEmployeeDays();
+  let totalGross=0,totalEETax=0,totalERTax=0,totalNet=0,totalCost=0;
+
+  const grid=document.getElementById('summaryGrid');
+  grid.innerHTML=employees.map((e,idx)=>{
+    const hrs=hoursMap[e]||0;
+    const rate=payRates[e]||0;
+    const gross=r2(hrs*rate);
+    const tp=taxProfiles[e]||{filing:'single',addlFed:0,addlState:0};
+    const t=calcAllTaxes(gross,tp.filing,tp.addlFed,tp.addlState);
+
+    totalGross+=gross;totalEETax+=t.ee.total;totalERTax+=t.er.total;totalNet+=t.netPay;totalCost+=t.totalCost;
+
+    const filingLabel={single:'Single/MFS',married:'MFJ',hoh:'HoH'}[tp.filing]||tp.filing;
+
+    return `<div class="summary-card">
+      <div class="emp-name">${e} <span style="font-size:10px;font-weight:400;color:#888">(${filingLabel})</span></div>
+      <div class="headline">
+        <div class="headline-item">Hours: <span>${hrs}</span></div>
+        <div class="headline-item">Days: <span>${daysMap[e]}</span></div>
+        <div class="headline-item">Rate: <span>$${rate.toFixed(2)}/hr</span></div>
+        <div class="headline-item">Gross: <span>$${gross.toFixed(2)}</span></div>
+      </div>
+      <span class="tax-toggle" onclick="this.nextElementSibling.classList.toggle('open');this.textContent=this.nextElementSibling.classList.contains('open')?'▲ Hide tax breakdown':'▼ Show tax breakdown'">▼ Show tax breakdown</span>
+      <div class="tax-detail" id="taxDetail${idx}">
+        <table>
+          <tr><th colspan="2">Employee Taxes (Withheld)</th></tr>
+          <tr><td>Social Security (6.2%)</td><td>$${t.ee.socSec.toFixed(2)}</td></tr>
+          <tr><td>Medicare (1.45%)</td><td>$${t.ee.med.toFixed(2)}</td></tr>
+          <tr><td>Federal WH${tp.addlFed?` <i>(incl +$${tp.addlFed})</i>`:''}</td><td>$${t.ee.fedWH.toFixed(2)}</td></tr>
+          <tr><td>NY State WH${tp.addlState?` <i>(incl +$${tp.addlState})</i>`:''}</td><td>$${t.ee.nyWH.toFixed(2)}</td></tr>
+          <tr><td>NY SDI (0.5%, max $0.60/wk)</td><td>$${t.ee.nySdi.toFixed(2)}</td></tr>
+          <tr><td>NY PFL (0.432%)</td><td>$${t.ee.nyPfl.toFixed(2)}</td></tr>
+          <tr><td>NYC Resident Tax</td><td>$${t.ee.nyc.toFixed(2)}</td></tr>
+          <tr class="subtotal"><td>Total Employee Tax</td><td>$${t.ee.total.toFixed(2)}</td></tr>
+          <tr><th colspan="2" style="padding-top:6px">Employer Taxes (Your Cost)</th></tr>
+          <tr><td>Social Security ER (6.2%)</td><td>$${t.er.socSec.toFixed(2)}</td></tr>
+          <tr><td>Medicare ER (1.45%)</td><td>$${t.er.med.toFixed(2)}</td></tr>
+          <tr><td>FUTA (0.6%)</td><td>$${t.er.futa.toFixed(2)}</td></tr>
+          <tr><td>NY SUI (4.025%)</td><td>$${t.er.nySui.toFixed(2)}</td></tr>
+          <tr><td>NY Reemployment (0.075%)</td><td>$${t.er.nyRe.toFixed(2)}</td></tr>
+          <tr class="subtotal"><td>Total Employer Tax</td><td>$${t.er.total.toFixed(2)}</td></tr>
+        </table>
+      </div>
+      <div class="net-row">
+        <div class="net-pay">Net Pay: $${t.netPay.toFixed(2)}</div>
+        <div class="employer-cost">Total Cost: $${t.totalCost.toFixed(2)}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('payrollTotals').innerHTML=`
+    <div class="total-box"><div class="label">Total Gross Wages</div><div class="value">$${totalGross.toFixed(2)}</div></div>
+    <div class="total-box"><div class="label">Total Employee Taxes</div><div class="value">$${totalEETax.toFixed(2)}</div></div>
+    <div class="total-box"><div class="label">Total Net Pay</div><div class="value">$${totalNet.toFixed(2)}</div></div>
+    <div class="total-box"><div class="label">Total Employer Taxes</div><div class="value">$${totalERTax.toFixed(2)}</div></div>
+    <div class="total-box" style="background:linear-gradient(135deg,#b71c1c,#880e0e)"><div class="label">Total Payroll Cost</div><div class="value">$${r2(totalGross+totalERTax).toFixed(2)}</div></div>
+    <div class="total-box" style="background:linear-gradient(135deg,#1b5e20,#2e7d32)"><div class="label">Total Payroll Funding</div><div class="value">$${r2(totalNet+totalEETax+totalERTax).toFixed(2)}</div></div>
+  `;
+}
+
+function renderAll(){renderRoster();renderSettings();renderSchedule();renderSummary();}
+
+// ============ INIT ============
+loadData();
+if(!Object.keys(schedule).length){
+  Object.assign(schedule,{
+    'shift1-Monday-0':'Edmond','shift1-Tuesday-0':'Edmond','shift1-Wednesday-0':'Johnny',
+    'shift1-Thursday-0':'Johnny','shift1-Friday-0':'Miguel R','shift1-Saturday-0':'Miguel R','shift1-Sunday-0':'Edmond',
+    'shift2-Monday-0':'Miguel H','shift2-Tuesday-0':'Miguel H','shift2-Wednesday-0':'Johnny',
+    'shift2-Thursday-0':'Johnny','shift2-Friday-0':'Edmond','shift2-Friday-1':'Miguel R',
+    'shift2-Saturday-0':'Edmond','shift2-Saturday-1':'Miguel R','shift2-Sunday-0':'Miguel R',
+    'fullday-Monday-0':'Adam','fullday-Tuesday-0':'Adam','fullday-Wednesday-0':'Adam',
+    'fullday-Thursday-0':'Adam','fullday-Friday-0':'Adam','fullday-Saturday-0':'Adam','fullday-Sunday-0':'Adam'
+  });
+  saveData();
+}
+renderAll();
+</script>
+</body>
+</html>
